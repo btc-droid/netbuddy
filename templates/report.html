@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Laporan NetBuddy — {{ when }}</title>
+<style>
+  :root { --bg:#f4f6fa; --surface:#fff; --text:#1b2330; --muted:#667085; --border:#dfe3ea; --accent:#0f766e; --code:#eef1f5; }
+  @media (prefers-color-scheme: dark) and (not print) {
+    :root { --bg:#0e1319; --surface:#161d26; --text:#e6eaf0; --muted:#8b95a5; --border:#263040; --accent:#2dd4bf; --code:#0b1016; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.6; }
+  main { max-width:820px; margin:0 auto; padding:32px 24px 48px; background:var(--surface); min-height:100vh; border-left:1px solid var(--border); border-right:1px solid var(--border); }
+  .top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; border-bottom:2px solid var(--accent); padding-bottom:14px; margin-bottom:22px; }
+  h1 { font-size:22px; margin:0 0 4px; } .meta { color:var(--muted); font-size:13px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--accent); margin:26px 0 8px; }
+  .q { background:var(--bg); border:1px solid var(--border); border-radius:10px; padding:12px 14px; white-space:pre-wrap; }
+  .answer p { margin:0 0 10px; } .answer ul,.answer ol { padding-left:22px; }
+  code { background:var(--code); padding:1px 5px; border-radius:4px; font-family:ui-monospace,Consolas,monospace; font-size:13px; }
+  pre { background:var(--code); padding:10px 12px; border-radius:8px; overflow-x:auto; white-space:pre-wrap; font-family:ui-monospace,Consolas,monospace; font-size:12px; margin:6px 0 14px; }
+  pre code { background:none; padding:0; }
+  .tool-name { font-weight:600; } .tool-name span { font-family:ui-monospace,Consolas,monospace; color:var(--accent); }
+  .tool-args { color:var(--muted); font-size:12px; font-family:ui-monospace,Consolas,monospace; }
+  button { font:inherit; background:var(--accent); color:#fff; border:0; border-radius:8px; padding:8px 14px; cursor:pointer; white-space:nowrap; }
+  footer { margin-top:32px; padding-top:12px; border-top:1px solid var(--border); color:var(--muted); font-size:12px; }
+  @media print {
+    :root { --bg:#fff; --surface:#fff; --text:#000; --muted:#555; --border:#ccc; --accent:#0f766e; --code:#f2f2f2; }
+    main { border:0; padding:0; min-height:0; } button { display:none; } details { display:block; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <div>
+      <h1>Laporan Diagnosis Jaringan</h1>
+      <div class="meta">NetBuddy · {{ when }} · ID {{ d.id }}</div>
+    </div>
+    <button onclick="window.print()">Cetak / Simpan PDF</button>
+  </div>
+
+  <h2>Keluhan</h2>
+  <div class="q">{{ d.question }}</div>
+
+  <h2>Hasil diagnosis</h2>
+  <div class="answer" id="answer"></div>
+
+  <h2>Bukti: output tool</h2>
+  <div id="tools"></div>
+
+  <footer>Dibuat otomatis oleh NetBuddy (AI). Kesimpulan didasarkan pada output tool di atas dan dapat keliru; verifikasi sebelum mengambil tindakan.</footer>
+</main>
+
+<script type="application/json" id="data">{{ {"answer": d.answer, "tools": d.tools or []} | tojson }}</script>
+<script src="{{ url_for('static', filename='md.js') }}"></script>
+<script>
+  const data = JSON.parse(document.getElementById("data").textContent);
+  document.getElementById("answer").innerHTML = md(data.answer);
+  const box = document.getElementById("tools");
+  if (!data.tools.length) box.innerHTML = "<p class='meta'>Tidak ada tool yang dipanggil.</p>";
+  data.tools.forEach((t, i) => {
+    const args = Object.keys(t.input || {}).length ? JSON.stringify(t.input) : "";
+    box.insertAdjacentHTML("beforeend",
+      "<div class='tool-name'>" + (i + 1) + ". <span>" + esc(t.name) + "</span></div>" +
+      (args ? "<div class='tool-args'>" + esc(args) + "</div>" : "") +
+      "<pre>" + esc(t.output) + "</pre>");
+  });
+</script>
+</body>
+</html>
