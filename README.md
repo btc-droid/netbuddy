@@ -1,10 +1,16 @@
 # NetBuddy — AI Network Troubleshooting Agent
 
+![Python](https://img.shields.io/badge/Python-3.10%2B-blue) ![Flask](https://img.shields.io/badge/Flask-web%20chat-black) ![LLM](https://img.shields.io/badge/LLM-tool%20use-purple) ![License](https://img.shields.io/badge/license-MIT-green)
+
+> **Showcase:** NetBuddy dipresentasikan pada *Networking Fundamentals & NetBuddy Project Showcase* (IT Circle Makassar × AI Connect, 12 Desember 2026).
+
 NetBuddy adalah asisten berbasis AI yang membantu mendiagnosis masalah jaringan. Pengguna cukup menceritakan keluhan dalam bahasa Indonesia, misalnya *"google.com tidak bisa dibuka di laptopku"*. NetBuddy lalu **menjalankan sendiri** tool jaringan (ping, traceroute, DNS, cek port) secara bertahap, membaca hasilnya, dan menyimpulkan kemungkinan penyebab beserta langkah perbaikan.
 
 Semua diagnosis disimpan ke database, sehingga bisa dibuka kembali dan dicetak sebagai laporan.
 
-<!-- Tambahkan screenshot di folder docs/ lalu ganti baris ini, contoh: ![Tampilan NetBuddy](docs/chat.png) -->
+## Contoh diagnosis
+
+Pengguna: *"cek port 443 di github.com"*. NetBuddy memanggil tool `port_check`, membaca hasilnya, lalu menyimpulkan, misalnya: *"Port 443 di github.com terbuka dan bisa dijangkau dari jaringan ini, jadi koneksi HTTPS ke GitHub tidak terhalang firewall."* Setiap langkah tool ditampilkan transparan di antarmuka web.
 
 ## Fitur
 
@@ -157,3 +163,8 @@ python cek_koneksi.py
 - Respons streaming di antarmuka web.
 - Pengujian otomatis (unit test untuk tool dan endpoint).
 - Ekspor laporan ke PDF dari sisi server.
+
+## Lisensi
+
+MIT. Dibuat oleh [Muhammad Aufa Rauf](https://portfolio-xo93.vercel.app/), AI engineer dari Makassar.
+
