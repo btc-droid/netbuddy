@@ -7,34 +7,40 @@ from datetime import datetime
 import anthropic
 from flask import Flask, jsonify, render_template, request
 
-import netbuddy  # memuat .env
+import netbuddy  # memuat .env lewat import-nya
 import db
 
 app = Flask(__name__)
 
-MAX_TURNS = 30        # batas pertanyaan per sesi (tekan "Percakapan baru" untuk reset)
+MAX_TURNS = 30     # batas pertanyaan per sesi (tekan "Percakapan baru" untuk reset)
 MAX_MESSAGE_LEN = 1000
-MAX_SESSIONS = 200    # sesi disimpan di memori server; yang terlama dibuang
+MAX_SESSIONS = 200  # sesi disimpan di memori server; yang terlama dibuang
 
+PUBLIC_MODE = os.getenv("NETBUDDY_PUBLIC") == "1"  # 1 = pengunjung wajib pakai API key sendiri
 _sessions: dict[str, dict] = {}
 _sessions_lock = threading.Lock()
 _client = None
+_client_lock = threading.Lock()
 
 
-def get_client() -> anthropic.Anthropic:
+def get_client():
     global _client
     if _client is None:
-        _client = netbuddy.make_client()
+        with _client_lock:
+            if _client is None:
+                _client = netbuddy.make_client()
     return _client
 
 
 def get_session(sid: str) -> dict:
     with _sessions_lock:
-        if sid not in _sessions:
+        s = _sessions.get(sid)
+        if s is None:
             if len(_sessions) >= MAX_SESSIONS:
                 _sessions.pop(next(iter(_sessions)))
-            _sessions[sid] = {"messages": [], "turns": 0, "lock": threading.Lock()}
-        return _sessions[sid]
+            s = {"messages": [], "turns": 0}
+            _sessions[sid] = s
+        return s
 
 
 @app.get("/")
@@ -45,31 +51,33 @@ def index():
 @app.post("/api/chat")
 def chat():
     data = request.get_json(silent=True) or {}
-    sid = str(data.get("session_id") or "")[:64]
+    sid = str(data.get("session_id") or "web")
     text = str(data.get("message") or "").strip()
-    if not sid or not text:
+    if not text:
         return jsonify(error="Pesan kosong."), 400
     if len(text) > MAX_MESSAGE_LEN:
         return jsonify(error=f"Pesan terlalu panjang (maks {MAX_MESSAGE_LEN} karakter)."), 400
-
+    visitor_key = str(data.get("api_key") or "").strip()
+    if PUBLIC_MODE and not visitor_key:
+        return jsonify(error="Masukkan API key kamu sendiri dulu di kolom di atas. Token pemilik situs tidak dipakai untuk pengunjung."), 401
     s = get_session(sid)
-    with s["lock"]:  # satu pertanyaan diproses sekali per sesi
+    with _sessions_lock:
         if s["turns"] >= MAX_TURNS:
-            return jsonify(error="Batas percakapan tercapai. Tekan 'Percakapan baru'."), 429
-        start = len(s["messages"])
+            return jsonify(error="Batas pertanyaan sesi ini tercapai. Tekan \"Percakapan baru\" untuk mulai lagi."), 429
         s["messages"].append({"role": "user", "content": text})
-        tools: list[dict] = []
+        start = len(s["messages"]) - 1
+    tools = []
 
-        def on_tool(name, args, output):
-            tools.append({"name": name, "input": args, "output": output[:1500]})
+    def on_tool(name, args, output):
+        tools.append({"name": name, "input": args, "output": output[:1500]})
 
-        try:
-            reply = netbuddy.run_agent(get_client(), s["messages"], on_tool=on_tool)
-        except Exception as e:
-            del s["messages"][start:]  # buang giliran yang gagal agar riwayat tetap valid
-            kind = "API" if isinstance(e, anthropic.APIError) else "Server"
-            return jsonify(error=f"Error {kind}: {e}"), 502
-        s["turns"] += 1
+    try:
+        reply = netbuddy.run_agent(netbuddy.make_client(visitor_key) if PUBLIC_MODE else get_client(), s["messages"], on_tool=on_tool)
+    except Exception as e:
+        del s["messages"][start:]  # buang giliran yang gagal agar riwayat tetap valid
+        kind = "API" if isinstance(e, anthropic.APIError) else "Server"
+        return jsonify(error=f"Error {kind}: {e}"), 502
+    s["turns"] += 1
 
     # Simpan ke Supabase. Kegagalan simpan tidak boleh menggagalkan jawaban.
     saved_id, save_error = None, None
@@ -125,7 +133,7 @@ def report(diag_id):
 
 
 if __name__ == "__main__":
-    if not netbuddy.MODEL or not os.getenv("ANTHROPIC_API_KEY"):
+    if not netbuddy.MODEL or (not PUBLIC_MODE and not os.getenv("ANTHROPIC_API_KEY")):
         sys.exit("Isi ANTHROPIC_API_KEY dan NETBUDDY_MODEL di file .env (lihat .env.example).")
     print("Riwayat Supabase:", "AKTIF" if db.enabled() else "nonaktif (isi SUPABASE_URL dan SUPABASE_SECRET_KEY di .env)")
     # 127.0.0.1 = hanya bisa diakses dari komputermu sendiri (disengaja, lihat README)
