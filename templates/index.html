@@ -3,174 +3,155 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NetBuddy — AI Network Troubleshooting Agent</title>
+<title>NetBuddy — Troubleshooting Jaringan</title>
 <style>
-  :root {
-    --bg: #f4f6fa; --surface: #ffffff; --text: #1b2330; --muted: #667085;
-    --border: #dfe3ea; --accent: #0f766e; --accent-text: #ffffff;
-    --user-bg: #0f766e; --user-text: #ffffff; --code-bg: #eef1f5; --tool-bg: #f0f7f6;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0e1319; --surface: #161d26; --text: #e6eaf0; --muted: #8b95a5;
-      --border: #263040; --accent: #2dd4bf; --accent-text: #08201d;
-      --user-bg: #115e59; --user-text: #f0fdfa; --code-bg: #0b1016; --tool-bg: #11201f;
-    }
-  }
   * { box-sizing: border-box; }
-  html, body { height: 100%; margin: 0; }
-  body { background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; display: flex; justify-content: center; }
-  .app { width: 100%; max-width: 820px; height: 100%; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); border-right: 1px solid var(--border); }
-  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); }
-  .brand { display: flex; align-items: center; gap: 10px; }
-  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-text); display: grid; place-items: center; font-weight: 700; font-size: 15px; }
-  .brand h1 { font-size: 16px; margin: 0; }
-  .brand p { font-size: 12px; margin: 2px 0 0; color: var(--muted); }
-  button { font: inherit; cursor: pointer; }
-  .ghost { background: transparent; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 7px 12px; font-size: 13px; }
-  .ghost:hover { border-color: var(--accent); }
-  #chat { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
-  .msg { max-width: 88%; padding: 10px 14px; border-radius: 14px; line-height: 1.55; font-size: 15px; word-wrap: break-word; overflow-wrap: anywhere; }
-  .user { align-self: flex-end; background: var(--user-bg); color: var(--user-text); border-bottom-right-radius: 4px; white-space: pre-wrap; }
-  .bot { align-self: flex-start; background: var(--bg); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .bot p { margin: 0 0 8px; } .bot p:last-child { margin-bottom: 0; }
-  .bot ul, .bot ol { margin: 6px 0 8px; padding-left: 22px; }
-  .bot code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
-  .bot pre { background: var(--code-bg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; margin: 8px 0; }
-  .bot pre code { background: none; padding: 0; }
-  .error { align-self: center; color: #b42318; background: color-mix(in srgb, #b42318 10%, transparent); border: 1px solid color-mix(in srgb, #b42318 40%, transparent); font-size: 14px; }
-  details.tool { align-self: flex-start; max-width: 88%; background: var(--tool-bg); border: 1px solid var(--border); border-radius: 10px; font-size: 13px; }
-  details.tool summary { cursor: pointer; padding: 7px 12px; color: var(--muted); }
-  details.tool summary b { color: var(--accent); font-family: ui-monospace, Consolas, monospace; }
-  details.tool pre { margin: 0; padding: 8px 12px 10px; overflow-x: auto; white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; border-top: 1px solid var(--border); }
-  .typing { color: var(--muted); font-size: 14px; }
-  .typing span { animation: blink 1.2s infinite; } .typing span:nth-child(2) { animation-delay: .2s; } .typing span:nth-child(3) { animation-delay: .4s; }
-  @keyframes blink { 0%, 80%, 100% { opacity: .2; } 40% { opacity: 1; } }
-  .welcome { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
-  .welcome h2 { color: var(--text); font-size: 20px; margin: 0 0 6px; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 16px; }
-  .chip { background: var(--surface); border: 1px solid var(--border); color: var(--text); border-radius: 999px; padding: 7px 14px; font-size: 13px; }
-  .chip:hover { border-color: var(--accent); }
-  form { display: flex; gap: 10px; padding: 14px 18px; border-top: 1px solid var(--border); }
-  textarea { flex: 1; resize: none; font: inherit; font-size: 15px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); max-height: 140px; }
-  textarea:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-  #send { background: var(--accent); color: var(--accent-text); border: 0; border-radius: 10px; padding: 0 20px; font-weight: 600; }
-  #send:disabled { opacity: .5; cursor: not-allowed; }
-  .note { text-align: center; font-size: 11px; color: var(--muted); padding: 0 18px 10px; }
-  .report-link { align-self: flex-start; margin-top: -8px; font-size: 12px; color: var(--accent); text-decoration: none; }
-  .report-link:hover { text-decoration: underline; }
-  .save-warn { align-self: flex-start; margin-top: -8px; font-size: 12px; color: var(--muted); }
-  .head-actions { display: flex; gap: 8px; }
-  #drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100%); background: var(--surface); border-left: 1px solid var(--border); transform: translateX(100%); transition: transform .2s; display: flex; flex-direction: column; z-index: 10; box-shadow: -8px 0 24px rgba(0,0,0,.15); }
-  #drawer.open { transform: none; }
-  #drawer header { padding: 12px 16px; }
-  #drawer h3 { margin: 0; font-size: 15px; }
-  #hist { flex: 1; overflow-y: auto; padding: 8px; }
-  .hist-empty { color: var(--muted); font-size: 14px; padding: 16px; text-align: center; }
-  .hist-item { display: flex; align-items: stretch; gap: 4px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; background: var(--bg); }
-  .hist-item a { flex: 1; padding: 9px 12px; color: var(--text); text-decoration: none; min-width: 0; }
-  .hist-item a:hover { color: var(--accent); }
-  .hist-item small { display: block; color: var(--muted); font-size: 11px; margin-bottom: 2px; }
-  .hist-item span { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hist-item button { background: transparent; border: 0; color: var(--muted); padding: 0 12px; font-size: 16px; }
-  .hist-item button:hover { color: #b42318; }
+  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:#0f172a; color:#e2e8f0; height:100dvh; display:flex; flex-direction:column; }
+  header { display:flex; align-items:center; gap:10px; padding:12px 16px; background:#111827; border-bottom:1px solid #1f2937; }
+  .logo { width:34px; height:34px; border-radius:9px; background:#2563eb; display:flex; align-items:center; justify-content:center; font-size:18px; flex:none; }
+  header h1 { font-size:17px; margin:0; }
+  header p { margin:2px 0 0; font-size:12px; color:#94a3b8; }
+  header .spacer { flex:1; }
+  button { cursor:pointer; }
+  .ghost { background:transparent; color:#cbd5e1; border:1px solid #334155; border-radius:8px; padding:7px 12px; font-size:13px; }
+  .ghost:hover { background:#1e293b; }
+  #chat { flex:1; overflow-y:auto; padding:18px 14px; display:flex; flex-direction:column; gap:10px; max-width:820px; width:100%; margin:0 auto; }
+  .msg { max-width:82%; padding:10px 14px; border-radius:16px; line-height:1.55; font-size:15px; white-space:pre-wrap; word-break:break-word; }
+  .user { align-self:flex-end; background:#2563eb; color:#fff; border-bottom-right-radius:4px; }
+  .bot { align-self:flex-start; background:#1e293b; border:1px solid #334155; border-bottom-left-radius:4px; }
+  .error { align-self:flex-start; background:#3b1220; border:1px solid #7f1d1d; color:#fecaca; border-bottom-left-radius:4px; }
+  .typing { align-self:flex-start; color:#94a3b8; font-style:italic; background:transparent; }
+  .save-warn { align-self:flex-start; background:#2a2113; border:1px solid #713f12; color:#fde68a; font-size:13px; }
+  .report-link { align-self:flex-start; color:#93c5fd; font-size:14px; }
+  .note { align-self:center; background:#1e293b; border:1px dashed #334155; color:#cbd5e1; font-size:13px; max-width:560px; text-align:left; }
+  .examples { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .examples button { background:#0f172a; color:#93c5fd; border:1px solid #334155; border-radius:999px; padding:5px 10px; font-size:12px; }
+  .tools { align-self:flex-start; font-size:12px; color:#94a3b8; background:#0b1220; border:1px solid #1e293b; border-radius:10px; padding:6px 10px; max-width:82%; }
+  .tools summary { cursor:pointer; color:#7dd3fc; }
+  .tools pre { margin:6px 0 2px; white-space:pre-wrap; word-break:break-word; color:#a5b4fc; }
+  form { display:flex; gap:8px; padding:12px 14px; background:#111827; border-top:1px solid #1f2937; }
+  form .wrap { display:flex; gap:8px; max-width:820px; width:100%; margin:0 auto; flex:1; }
+  textarea { flex:1; resize:none; background:#1e293b; color:#e2e8f0; border:1px solid #334155; border-radius:12px; padding:11px 13px; font:inherit; font-size:15px; max-height:140px; }
+  textarea:focus { outline:2px solid #2563eb; outline-offset:0; }
+  #sendBtn { background:#2563eb; color:#fff; border:none; border-radius:12px; padding:0 20px; font-size:15px; font-weight:600; }
+  #sendBtn:disabled { opacity:.45; cursor:default; }
+  #drawer { position:fixed; top:0; right:0; height:100dvh; width:min(360px,88vw); background:#111827; border-left:1px solid #334155; transform:translateX(105%); transition:transform .25s ease; z-index:20; display:flex; flex-direction:column; }
+  #drawer.open { transform:none; }
+  #drawer .head { display:flex; align-items:center; justify-content:space-between; padding:14px 16px; border-bottom:1px solid #1f2937; }
+  #drawer h2 { font-size:15px; margin:0; }
+  #hist { flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:6px; }
+  .hist-empty { color:#94a3b8; font-size:13px; padding:8px; }
+  .hist-item { display:flex; gap:6px; align-items:flex-start; background:#1e293b; border:1px solid #1f2937; border-radius:10px; padding:9px 10px; }
+  .hist-item a { flex:1; color:#e2e8f0; text-decoration:none; font-size:13px; line-height:1.4; }
+  .hist-item small { display:block; color:#94a3b8; font-size:11px; margin-top:3px; }
+  .hist-item button { background:transparent; border:none; color:#f87171; font-size:14px; padding:2px 4px; flex:none; }
+  @media (max-width:560px) { .msg { max-width:94%; } header p { display:none; } }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="brand">
-      <div class="logo">NB</div>
-      <div><h1>NetBuddy</h1><p>AI Network Troubleshooting Agent</p></div>
-    </div>
-    <div class="head-actions"><button class="ghost" id="histBtn" type="button">Riwayat</button><button class="ghost" id="reset" type="button">Percakapan baru</button></div>
-  </header>
+<header>
+  <div class="logo">🌐</div>
+  <div>
+    <h1>NetBuddy</h1>
+    <p>Asisten troubleshooting jaringan — diagnosis bertahap berbasis tool</p>
+  </div>
+  <div class="spacer"></div>
+  <button class="ghost" id="histBtn" type="button">Riwayat</button>
+  <button class="ghost" id="reset" type="button">Percakapan baru</button>
+</header>
 
-  <div id="chat"></div>
+<div id="chat"></div>
 
-  <form id="form">
-    <textarea id="input" rows="1" maxlength="1000" placeholder="Ceritakan masalah jaringanmu…" autofocus></textarea>
-    <button id="send" type="submit">Kirim</button>
-  </form>
-  <div class="note">NetBuddy menjalankan ping/traceroute dari komputer yang menjalankan server ini. Hasil bisa keliru, verifikasi sebelum bertindak.</div>
-</div>
+  <div class="note" style="margin-bottom:8px">
+    <label for="apikey">API key kamu sendiri (wajib di mode publik, token pemilik situs tidak dipakai):</label>
+    <input id="apikey" type="password" autocomplete="off" placeholder="Tempel API key BangunWeb/Anthropic kamu" style="width:100%;margin-top:4px;padding:8px">
+    <small>Key hanya disimpan di tab browser ini dan dikirim saat kamu bertanya. Belum punya? Beli token di NgAI AI Store.</small>
+  </div>
+<form id="form">
+  <div class="wrap">
+    <textarea id="input" rows="1" placeholder="Ceritakan masalah jaringanmu… (Enter untuk kirim, Shift+Enter untuk baris baru)" autofocus></textarea>
+    <button id="sendBtn" type="submit">Kirim</button>
+  </div>
+</form>
 
-<aside id="drawer" aria-label="Riwayat diagnosis">
-  <header><h3>Riwayat diagnosis</h3><button class="ghost" id="closeHist" type="button">Tutup</button></header>
+<aside id="drawer">
+  <div class="head">
+    <h2>Riwayat Diagnosis</h2>
+    <button class="ghost" id="closeHist" type="button">Tutup</button>
+  </div>
   <div id="hist"></div>
 </aside>
 
-<script src="{{ url_for('static', filename='md.js') }}"></script>
 <script>
 const chat = document.getElementById("chat");
 const form = document.getElementById("form");
 const input = document.getElementById("input");
-const sendBtn = document.getElementById("send");
-const EXAMPLES = [
-  "google.com tidak bisa dibuka di laptopku",
-  "Internet lemot, cek koneksi ke 8.8.8.8",
-  "Cek port 443 di github.com terbuka atau tidak",
-  "Tampilkan konfigurasi jaringan komputer ini"
-];
+const sendBtn = document.getElementById("sendBtn");
 let sessionId = newId();
 let busy = false;
 
 function newId() {
-  return (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(16).slice(2);
+  return (crypto.randomUUID ? crypto.randomUUID() : "s" + Date.now() + Math.random().toString(36).slice(2));
+}
+function esc(s) {
+  const d = document.createElement("div");
+  d.textContent = s == null ? "" : String(s);
+  return d.innerHTML;
 }
 function scrollDown() { chat.scrollTop = chat.scrollHeight; }
-function add(cls, html, isText) {
-  const d = document.createElement("div");
-  d.className = "msg " + cls;
-  if (isText) d.textContent = html; else d.innerHTML = html;
-  chat.appendChild(d);
+function add(cls, text) {
+  const el = document.createElement("div");
+  el.className = "msg " + cls;
+  el.textContent = text;
+  chat.appendChild(el);
   scrollDown();
-  return d;
+  return el;
 }
-function addTool(t) {
-  const d = document.createElement("details");
-  d.className = "tool";
-  const args = Object.keys(t.input || {}).length ? " " + JSON.stringify(t.input) : "";
-  d.innerHTML = "<summary>Tool: <b>" + esc(t.name) + "</b>" + esc(args) + "</summary><pre>" + esc(t.output) + "</pre>";
-  chat.appendChild(d);
-}
-
 function showWelcome() {
   chat.innerHTML = "";
-  const w = document.createElement("div");
-  w.className = "welcome";
-  w.innerHTML = "<h2>Halo, aku NetBuddy 👋</h2><p>Ceritakan masalah jaringanmu. Aku akan menjalankan ping, traceroute, cek DNS, dan cek port untuk mencari penyebabnya.</p>";
-  const chips = document.createElement("div");
-  chips.className = "chips";
-  EXAMPLES.forEach(ex => {
+  const el = add("bot", "Halo! Saya NetBuddy. Ceritakan masalah jaringannya, contohnya: “WiFi nyambung tapi tidak ada internet”, “DNS tidak bisa resolve”, atau “ping ke 8.8.8.8 timeout”. Saya akan memeriksa satu per satu dan memberi langkah perbaikan.");
+  const ex = document.createElement("div");
+  ex.className = "examples";
+  ["WiFi nyambung tapi tidak ada internet", "Tidak bisa membuka semua situs, padahal WiFi tersambung", "Ping ke gateway berhasil tapi ke 8.8.8.8 timeout", "DNS tidak bisa resolve nama domain"].forEach(t => {
     const b = document.createElement("button");
-    b.type = "button"; b.className = "chip"; b.textContent = ex;
-    b.onclick = () => send(ex);
-    chips.appendChild(b);
+    b.type = "button";
+    b.textContent = t;
+    b.onclick = () => send(t);
+    ex.appendChild(b);
   });
-  w.appendChild(chips);
-  chat.appendChild(w);
+  el.appendChild(ex);
 }
-
+function md(t) { return esc(t); }
 async function send(text) {
   text = (text || "").trim();
   if (!text || busy) return;
-  const w = chat.querySelector(".welcome");
-  if (w) w.remove();
   busy = true; sendBtn.disabled = true;
-  add("user", text, true);
-  input.value = ""; input.style.height = "auto";
-  const typing = add("bot typing", "NetBuddy sedang mendiagnosis<span>.</span><span>.</span><span>.</span>");
+  add("user", text);
+  const typing = add("typing", "NetBuddy sedang memeriksa…");
   try {
     const res = await fetch("/api/chat", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ session_id: sessionId, message: text })
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId, message: text, api_key: document.getElementById("apikey").value.trim() })
     });
     const data = await res.json().catch(() => ({}));
     typing.remove();
-    if (!res.ok) { add("error", esc(data.error || "Terjadi kesalahan (" + res.status + ").")); }
-    else {
-      (data.tools || []).forEach(addTool);
+    if (!res.ok) {
+      add("error", data.error || ("Server menjawab " + res.status));
+    } else {
+      if (data.tools && data.tools.length) {
+        const det = document.createElement("details");
+        det.className = "tools";
+        const sum = document.createElement("summary");
+        sum.textContent = data.tools.length + " tool dijalankan";
+        det.appendChild(sum);
+        data.tools.forEach(t => {
+          const pre = document.createElement("pre");
+          pre.textContent = "• " + t.name + "(" + JSON.stringify(t.input) + ")\n" + t.output;
+          det.appendChild(pre);
+        });
+        chat.appendChild(det);
+      }
       add("bot", md(data.reply || "(tidak ada jawaban)"));
       if (data.saved_id) {
         const a = document.createElement("a");
@@ -188,7 +169,6 @@ async function send(text) {
   }
   busy = false; sendBtn.disabled = false; input.focus(); scrollDown();
 }
-
 form.addEventListener("submit", e => { e.preventDefault(); send(input.value); });
 input.addEventListener("keydown", e => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(input.value); }
@@ -208,7 +188,7 @@ async function loadHistory() {
   try {
     const res = await fetch("/api/history");
     const d = await res.json();
-    if (!d.enabled) { hist.innerHTML = "<div class='hist-empty'>Riwayat belum aktif. Isi SUPABASE_URL dan SUPABASE_SECRET_KEY di file .env, lalu jalankan ulang app.py.</div>"; return; }
+    if (!d.enabled) { hist.innerHTML = "<div class='hist-empty'>Riwayat belum aktif. Isi SUPABASE_URL dan SUPABASE_SECRET_KEY di .env</div>"; return; }
     if (d.error) { hist.innerHTML = "<div class='hist-empty'>" + esc(d.error) + "</div>"; return; }
     if (!d.items.length) { hist.innerHTML = "<div class='hist-empty'>Belum ada diagnosis tersimpan.</div>"; return; }
     hist.innerHTML = "";
